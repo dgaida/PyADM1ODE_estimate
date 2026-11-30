@@ -48,6 +48,38 @@ class Series:
     aux: dict = field(default_factory=dict)  # e.g. stored ukf_x_hat/ukf_std for reuse
 
 
+def slice_series(s: Series, start: int) -> Series:
+    """The part of ``s`` from step ``start`` on, e.g. to restart an estimator mid-series.
+
+    Time keeps its absolute values. Per-step arrays in ``aux`` (same length as
+    ``time``) are sliced, everything else in ``aux`` is kept.
+
+    Args:
+        s: The full series.
+        start: First step that is kept.
+
+    Returns:
+        The shortened series.
+    """
+    T = len(s.time)
+    if not 0 <= start < T:
+        raise ValueError(f"start {start} outside the series (0..{T - 1})")
+    aux = {
+        k: (v[start:] if isinstance(v, np.ndarray) and v.ndim and len(v) == T else v)
+        for k, v in s.aux.items()
+    }
+    return Series(
+        measurements=np.asarray(s.measurements)[start:],
+        feed=np.asarray(s.feed)[start:],
+        time=np.asarray(s.time)[start:],
+        truth=np.asarray(s.truth)[start:],
+        switch_days=np.asarray(s.switch_days),
+        label=s.label,
+        seed=s.seed,
+        aux=aux,
+    )
+
+
 @dataclass
 class EstimatorDataset:
     """A dataset as a train/val **pool** + a held-out **test** set, plus ``meta``.

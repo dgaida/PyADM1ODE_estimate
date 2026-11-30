@@ -23,6 +23,18 @@ dataset-agnostic):
 CLI orchestrator: :mod:`tune_filter`.
 """
 
-from .datasets import EstimatorDataset, Series, get_dataset, load_dataset
+from .datasets import (
+    EstimatorDataset,
+    Series,
+    get_dataset,
+    load_dataset,
+    slice_series,
+)
 
-__all__ = ["EstimatorDataset", "Series", "get_dataset", "load_dataset"]
+__all__ = [
+    "EstimatorDataset",
+    "Series",
+    "get_dataset",
+    "load_dataset",
+    "slice_series",
+]

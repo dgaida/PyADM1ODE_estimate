@@ -357,6 +357,30 @@ def _warmup(process, spec, x0, warmup_days, feed_flows, dt_hours):
     return x
 
 
+def _start_vector(spec, template, x0_adm1, feed_flows):
+    """Filter-space start vector holding the 41 ADM1 states ``x0_adm1``.
+
+    Args:
+        spec: State spec of the filter components.
+        template: A filter-space vector whose non-ADM1 entries are kept.
+        x0_adm1: The 41 ADM1 states, indexed like the dataset.
+        feed_flows: Substrate flows for the input-flow channels.
+
+    Returns:
+        The filter-space vector.
+    """
+    x0_adm1 = np.asarray(x0_adm1, float)
+    if x0_adm1.shape != (STATE_SIZE,):
+        raise ValueError(f"x0 must hold {STATE_SIZE} ADM1 states, got {x0_adm1.shape}")
+    x = np.array(template, float)
+    for i, ch in enumerate(spec.channels):
+        if ch.kind == "adm1":
+            x[i] = x0_adm1[ch.adm1_index]
+    for i, i_aug in enumerate(spec.kind_indices("input_flow")):
+        x[i_aug] = feed_flows[i]
+    return x
+
+
 # --------------------------------------------------------------------------
 # Picklable runner
 # --------------------------------------------------------------------------
@@ -448,14 +472,20 @@ class UkfRunner:
             substrates=self.substrates,
             sensors=self.sensors,
         )
-        xw = _warmup(
-            wp,
-            wspec,
-            wspec.read_adm1_state(plant),
-            self.wdays,
-            self.base,
-            self.dt_hours,
-        )
+        # A given start state (``ep.obs["x0"]``, the 41 ADM1 states) replaces the
+        # warm-up, e.g. to restart the filter mid-series from an earlier estimate.
+        x0 = ep.obs.get("x0")
+        if x0 is None:
+            xw = _warmup(
+                wp,
+                wspec,
+                wspec.read_adm1_state(plant),
+                self.wdays,
+                self.base,
+                self.dt_hours,
+            )
+        else:
+            xw = _start_vector(wspec, wspec.read_adm1_state(plant), x0, feed[0])
         adm1_vec = np.zeros(STATE_SIZE)
         for i, ch in enumerate(wspec.channels):
             if ch.kind == "adm1":

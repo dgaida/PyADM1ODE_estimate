@@ -140,20 +140,44 @@ class UkfEstimator:
     def runner(self) -> UkfRunner:
         return self._runner
 
-    def episode(self, series: Series, index: int = 0, kinetics: dict | None = None):
-        """The filter episode of ``series``, carrying the plant ``kinetics`` if given."""
+    def episode(
+        self,
+        series: Series,
+        index: int = 0,
+        kinetics: dict | None = None,
+        x0: np.ndarray | None = None,
+    ):
+        """The filter episode of ``series``, carrying ``kinetics`` and ``x0`` if given."""
         ep = self.dataset.to_episode(
             series, burnin_days=0.0, name=f"{series.label}#{index}"
         )
         if kinetics:
             ep.obs["kinetics"] = dict(kinetics)
+        if x0 is not None:
+            ep.obs["x0"] = np.asarray(x0, float)
         return ep
 
     def run(
-        self, series: Series, index: int = 0, kinetics: dict[str, float] | None = None
+        self,
+        series: Series,
+        index: int = 0,
+        kinetics: dict[str, float] | None = None,
+        x0: np.ndarray | None = None,
     ) -> TrajectoryEstimate:
-        """Filter one series; ``kinetics`` (``key -> factor``) replaces the nominal constants."""
-        ep = self.episode(series, index, kinetics)
+        """Filter one series.
+
+        Args:
+            series: The series to filter.
+            index: Position of the series, used in the episode name.
+            kinetics: ``key -> factor``; replaces the nominal constants.
+            x0: Start state (41 ADM1 states). Replaces the warm-up start, so the
+                filter can begin mid-series, e.g. on a series cut with
+                :func:`~.filter_tuning.datasets.slice_series`.
+
+        Returns:
+            The trajectory estimate.
+        """
+        ep = self.episode(series, index, kinetics, x0)
         xh, sd = self._runner(self.theta, ep)
         return TrajectoryEstimate(time=np.asarray(series.time, float), x_hat=xh, std=sd)
 
