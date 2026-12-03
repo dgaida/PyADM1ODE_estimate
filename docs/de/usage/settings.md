@@ -116,9 +116,7 @@ service.rollback(1, author="tyn", reason="Zähler repariert")  # Version 3 mit d
 `apply(..., expected_version=n)` weist eine Änderung ab, die gegen eine
 veraltete Version gemacht wurde, sodass zwei Clients einander nicht unbemerkt
 überschreiben. Der `JsonlSettingsStore` hält je Version eine JSON-Zeile in
-einer Datei, die nur wächst; der `InMemorySettingsStore` ist für Tests. Dieses
-Paket hat keine Guard-Datei: der Dienst prüft nichts über das Modell hinaus
-(`Guards.none()`).
+einer Datei, die nur wächst; der `InMemorySettingsStore` ist für Tests.
 
 `BoundEstimator(est, service)` umhüllt `run` und `run_many`, sodass sie zuerst
 auf die neueste Version synchronisieren; `sync()` wendet eine Version nur

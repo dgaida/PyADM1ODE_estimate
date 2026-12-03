@@ -111,8 +111,7 @@ service.rollback(1, author="tyn", reason="Meter fixed")  # version 3 with the co
 `apply(..., expected_version=n)` refuses a change made against a stale version,
 so two clients cannot overwrite each other unnoticed. The `JsonlSettingsStore`
 keeps one JSON line per version in a file that only grows; the
-`InMemorySettingsStore` is for tests. This package has no guard file: the
-service checks nothing beyond the model (`Guards.none()`).
+`InMemorySettingsStore` is for tests.
 
 `BoundEstimator(est, service)` wraps `run` and `run_many` so they sync to the
 newest version first; `sync()` applies a version only once, and `versions_used`

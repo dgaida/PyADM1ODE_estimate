@@ -10,8 +10,7 @@ package uses the same way:
   settings and a running estimator, :func:`build_estimator_from_settings`
   builds a new one,
 - :class:`SettingsService` on a store keeps versions with author and reason,
-  takes merge-patch changes and rolls back; this package has no guard file,
-  so the service checks nothing beyond the model,
+  takes merge-patch changes and rolls back,
 - :class:`BoundEstimator` keeps an estimator on the newest version.
 
 Example:
@@ -22,7 +21,6 @@ Example:
 """
 
 from pyadm1.settings import (
-    Guards,
     InMemorySettingsStore,
     JsonlSettingsStore,
     SettingsBound,
@@ -60,7 +58,6 @@ from .models import (
 __all__ = [
     "BoundEstimator",
     "EstimationSettings",
-    "Guards",
     "InMemorySettingsStore",
     "JsonlSettingsStore",
     "ObserverSettings",
