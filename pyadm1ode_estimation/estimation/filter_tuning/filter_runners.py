@@ -296,37 +296,62 @@ def apply_kinetic_factors(
     return sorted(factors)
 
 
-def _apply_theta(spec, obs, theta: dict) -> None:
+def theta_settings(theta):
+    """Validate a filter parameter set.
+
+    Args:
+        theta: A plain dict as the tuners produce it, a
+            :class:`~pyadm1ode_estimation.settings.ThetaSettings`, or ``None``.
+
+    Returns:
+        The :class:`~pyadm1ode_estimation.settings.ThetaSettings`; the defaults
+        for ``None`` or an empty dict.
+
+    Raises:
+        SettingsValidationError: For an unknown key, a vector of the wrong
+            length or a value out of range; the message names the field.
+    """
+    # Imported here: the settings package imports this module.
+    from ...settings.models import ThetaSettings
+
+    if isinstance(theta, ThetaSettings):
+        return theta
+    return ThetaSettings.from_document(theta or {})
+
+
+def _apply_theta(spec, obs, theta) -> None:
     """Set Q (per-block scale and/or per-state absolute) and R (global scale and/or
-    per-sensor absolute) on the built filter (mutates in place)."""
-    if not theta:
-        return
+    per-sensor absolute) on the built filter (mutates in place).
+
+    ``theta`` is validated through :func:`theta_settings` first: a dict with an
+    unknown key or a ``q_diag`` of the wrong length raises instead of being
+    silently ignored or failing deep inside the filter.
+    """
+    th = theta_settings(theta)
     pos = {spec.channels[p].adm1_index: p for p in spec.kind_indices("adm1")}
     # per-block Q scale
-    groups = theta.get("q_groups") or BLOCK_INDICES
+    groups = th.q_groups or BLOCK_INDICES
     for name, idxs in groups.items():
-        s = float(theta.get("q_scale", {}).get(name, 1.0))
+        s = float(th.q_scale.get(name, 1.0))
         if s != 1.0:
             for a in idxs:
                 if int(a) in pos:
                     spec.channels[pos[int(a)]].process_noise_std *= s
     # per-state absolute Q (variance) override — e.g. from the differentiable filter
-    qd = theta.get("q_diag")
-    if qd is not None:
-        qd = np.asarray(qd, float)
+    if th.q_diag is not None:
+        qd = np.asarray(th.q_diag, float)
         for a, p in pos.items():
             spec.channels[p].process_noise_std = float(
                 np.sqrt(max(float(qd[a]), 1e-30))
             )
     # R
-    rs = float(theta.get("r_scale", 1.0))
+    rs = float(th.r_scale)
     if rs != 1.0:
         for c in obs.channels:
             if getattr(c, "noise_std", None):
                 c.noise_std = float(c.noise_std) * rs
-    rd = theta.get("r_diag")
-    if rd is not None:
-        rd = np.asarray(rd, float)
+    if th.r_diag is not None:
+        rd = np.asarray(th.r_diag, float)
         for j, c in enumerate(obs.channels):
             if j < len(rd) and getattr(c, "noise_std", None) is not None:
                 c.noise_std = float(np.sqrt(max(float(rd[j]), 1e-30)))
@@ -393,6 +418,14 @@ class UkfRunner:
     reaches the primary digester's states or sensors: the output is bit-identical (checked
     over a full 60-day benchmark series). Pruning applies only to the digester ids in
     :data:`PRIMARY_COMPONENTS`; another ``digester_id`` keeps the whole plant.
+
+    The filter options ``alpha``, ``beta``, ``kappa``, ``gamma_override``,
+    ``sensor_noise``, ``initial_uncertainty_relative`` and ``process_noise_scale``
+    are passed through to :func:`~pyadm1ode_estimation.estimation.build_ukf`;
+    their defaults are its defaults, so a runner built without them is the
+    shipped reference filter. ``theta`` scales on top of them: ``p0_scale``
+    multiplies ``initial_uncertainty_relative`` and ``theta["process_noise_scale"]``
+    multiplies ``process_noise_scale``.
     """
 
     def __init__(
@@ -404,9 +437,24 @@ class UkfRunner:
         fostac_every_days: float | None = None,
         fostac_noise: tuple[float, float] | None = None,
         prune: bool = True,
+        *,
+        alpha: float = 1.0,
+        beta: float = 2.0,
+        kappa: float = 0.0,
+        gamma_override: float | None = None,
+        sensor_noise: dict | None = None,
+        initial_uncertainty_relative: float = 0.05,
+        process_noise_scale: float = 1.0,
     ):
         self.meta = meta
         self.variant = variant
+        self.alpha = float(alpha)
+        self.beta = float(beta)
+        self.kappa = float(kappa)
+        self.gamma_override = None if gamma_override is None else float(gamma_override)
+        self.sensor_noise = dict(sensor_noise) if sensor_noise else None
+        self.initial_uncertainty_relative = float(initial_uncertainty_relative)
+        self.process_noise_scale = float(process_noise_scale)
         # Simulate only the components the sensors depend on (see prune_to_primary).
         self.prune = bool(prune) and digester_id in PRIMARY_COMPONENTS
         # Lab titration: None disables it entirely, a number is the sampling interval in
@@ -437,23 +485,41 @@ class UkfRunner:
 
         ``prune`` changes the run time, not the output, so its slot is fixed to the
         value older keys were written with: cached unpruned runs stay valid for a pruned
-        runner and vice versa.
+        runner and vice versa. The filter options only enter the key when they differ
+        from the defaults, so keys written before they existed stay valid as well.
         """
-        return _digest(
-            [
-                type(self).__name__,
-                self.meta,
-                self.variant,
-                self.did,
-                False,  # former prune slot, see above
-                self.fostac_every_days,
-                self.fostac_noise,
-                self.wdays,
-            ]
-        )
+        parts = [
+            type(self).__name__,
+            self.meta,
+            self.variant,
+            self.did,
+            False,  # former prune slot, see above
+            self.fostac_every_days,
+            self.fostac_noise,
+            self.wdays,
+        ]
+        options = self.filter_options()
+        if options:
+            parts.append(options)
+        return _digest(parts)
 
-    def __call__(self, theta: dict, ep) -> tuple[np.ndarray, np.ndarray]:
-        theta = theta or {}
+    def filter_options(self) -> dict:
+        """The filter options that differ from the :func:`build_ukf` defaults."""
+        defaults = {
+            "alpha": 1.0,
+            "beta": 2.0,
+            "kappa": 0.0,
+            "gamma_override": None,
+            "sensor_noise": None,
+            "initial_uncertainty_relative": 0.05,
+            "process_noise_scale": 1.0,
+        }
+        return {
+            k: getattr(self, k) for k, v in defaults.items() if getattr(self, k) != v
+        }
+
+    def __call__(self, theta, ep) -> tuple[np.ndarray, np.ndarray]:
+        th = theta_settings(theta)
         # Kinetics of this plant (``key -> factor``), e.g. from a calibration artifact.
         # Applied before the warm-up so warm-up, open loop and filter share them.
         kinetics = ep.obs.get("kinetics")
@@ -471,6 +537,7 @@ class UkfRunner:
             digester_id=self.did,
             substrates=self.substrates,
             sensors=self.sensors,
+            sensor_noise=self.sensor_noise,
         )
         # A given start state (``ep.obs["x0"]``, the 41 ADM1 states) replaces the
         # warm-up, e.g. to restart the filter mid-series from an earlier estimate.
@@ -502,25 +569,31 @@ class UkfRunner:
         sensors = list(self.sensors)
         if self.fostac_every_days:
             h_fos, h_tac = make_fos_tac_extractors(self.did)
-            s_fos = float(theta.get("fos_noise", self.fostac_noise[0]))
-            s_tac = float(theta.get("tac_noise", self.fostac_noise[1]))
+            s_fos = self.fostac_noise[0] if th.fos_noise is None else th.fos_noise
+            s_tac = self.fostac_noise[1] if th.tac_noise is None else th.tac_noise
             sensors += [
-                ObservationChannel(FOS_CHANNEL, h_fos, s_fos),
-                ObservationChannel(TAC_CHANNEL, h_tac, s_tac),
+                ObservationChannel(FOS_CHANNEL, h_fos, float(s_fos)),
+                ObservationChannel(TAC_CHANNEL, h_tac, float(s_tac)),
             ]
 
-        p0 = 0.05 * float(theta.get("p0_scale", 1.0))
+        p0 = self.initial_uncertainty_relative * float(th.p0_scale)
         ukf = build_ukf(
             plant,
             digester_id=self.did,
             substrates=(),
             sensors=sensors,
+            sensor_noise=self.sensor_noise,
             initial_uncertainty_relative=p0,
+            alpha=self.alpha,
+            beta=self.beta,
+            kappa=self.kappa,
+            gamma_override=self.gamma_override,
             adm1_indices=self.core,
-            process_noise_scale=float(theta.get("process_noise_scale", 1.0)),
+            process_noise_scale=self.process_noise_scale
+            * float(th.process_noise_scale),
         )
         spec, obs = ukf.spec, ukf.obs
-        _apply_theta(spec, obs, theta)
+        _apply_theta(spec, obs, th)
         adm1_pos = spec.kind_indices("adm1")
         core_idx = [spec.channels[p].adm1_index for p in adm1_pos]
 
@@ -571,9 +644,8 @@ class UkfRunner:
             x_out[:, core_idx] = xh[:, adm1_pos]
             s_out[:, core_idx] = sd[:, adm1_pos]
 
-        scale = theta.get("std_scale")
-        if scale is not None:
-            s_out = s_out * np.asarray(scale, float)[None, :]
+        if th.std_scale is not None:
+            s_out = s_out * np.asarray(th.std_scale, float)[None, :]
         return x_out, s_out
 
 
@@ -585,8 +657,14 @@ def make_ukf_runner(
     fostac_every_days: float | None = None,
     fostac_noise: tuple[float, float] | None = None,
     prune: bool = True,
+    **filter_options,
 ) -> UkfRunner:
-    """Build the picklable :class:`UkfRunner`; see there for ``prune``."""
+    """Build the picklable :class:`UkfRunner`; see there for ``prune``.
+
+    ``filter_options`` (``alpha``, ``beta``, ``kappa``, ``gamma_override``,
+    ``sensor_noise``, ``initial_uncertainty_relative``, ``process_noise_scale``)
+    are passed through to :func:`~pyadm1ode_estimation.estimation.build_ukf`.
+    """
     return UkfRunner(
         meta,
         variant,
@@ -595,6 +673,7 @@ def make_ukf_runner(
         fostac_every_days=fostac_every_days,
         fostac_noise=fostac_noise,
         prune=prune,
+        **filter_options,
     )
 
 
@@ -712,6 +791,8 @@ def _digest(obj, h=None) -> str:
 def _task_key(runner, theta, ep) -> str | None:
     if not hasattr(runner, "cache_key"):
         return None
+    if hasattr(theta, "to_theta"):  # a ThetaSettings: digest the dict it stands for
+        theta = theta.to_theta()
     return _digest(
         [
             runner.cache_key(),

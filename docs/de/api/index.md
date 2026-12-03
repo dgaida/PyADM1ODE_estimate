@@ -28,6 +28,11 @@ Automatisch generierte API-Dokumentation via `mkdocstrings`.
     * `simple` — `build_simple_plant()` (1 Fermenter + Storage + BHKW)  
     * `multi_stage` — `build_multi_stage_plant()`  
       (3 Fermenter-Kaskade mit 2 BHKW)  
+* **`pyadm1ode_estimation.settings`** — Einstellungen per API  
+    * `models` — `EstimationSettings`, `UkfSettings`, `ThetaSettings`,  
+      `PinnSettings`, `ObserverSettings`, `OnlineObserverSettings`, `load_theta`  
+    * `estimator` — `read_settings`, `apply_settings`,  
+      `build_estimator_from_settings`, `BoundEstimator`, `describe_estimator`  
 * **`pyadm1ode_estimation.artifacts`** — Schnittstelle zur Kalibrierung  
     * `calibration_artifact` — `CalibrationArtifact`, `load_artifact`,  
       `save_artifact`, `apply_to_plant`

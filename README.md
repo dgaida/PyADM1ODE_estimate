@@ -129,6 +129,21 @@ plant = build_plant(schema)            # your own plant builder
 apply_to_plant(artifact, plant, strict=True)
 ```
 
+### Settings through an API
+
+Everything a user may change on an estimator is one validated settings model with
+versions, merge-patch changes and rollback (see `docs/*/usage/settings.md`):
+
+```python
+from pyadm1ode_estimation.settings import EstimationSettings, SettingsService, InMemorySettingsStore, BoundEstimator, read_settings
+
+service = SettingsService(InMemorySettingsStore(EstimationSettings), initial=read_settings(est))
+service.apply({"ukf": {"variant": "adcore", "sensor_noise": {"q_gas": 20.0}}}, author="tyn", reason="Noisy meter")
+bound = BoundEstimator(est, service)
+traj = bound.run(series)          # syncs to the newest version first
+service.rollback(1, author="tyn", reason="Meter fixed")
+```
+
 ## Documentation
 
 Full documentation is built with MkDocs Material and published via GitHub Pages with a German/English language switcher and versioning via `mike`:

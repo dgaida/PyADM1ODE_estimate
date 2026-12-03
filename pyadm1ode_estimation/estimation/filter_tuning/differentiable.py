@@ -27,7 +27,7 @@ from pyadm1.core.adm1 import STATE_SIZE
 from pyadm1.core.adm1_torch import Adm1TorchParams, adm1da_rhs_torch
 
 from ..observation_torch import TorchObservationModel
-from ..quickstart import build_filter_components
+from ..quickstart import DEFAULT_SENSOR_NOISE_STD, build_filter_components
 from .filter_runners import (
     _propagate_open_loop,
     _warmup,
@@ -241,8 +241,18 @@ class DifferentiableEKF:
 
 
 def _noise_of(name: str) -> float:
-    return float(
-        {"Q_gas": 60.0, "Q_ch4": 40.0, "Q_co2": 30.0, "pH": 0.02, "TS": 0.2}.get(
-            name, 1.0
-        )
-    )
+    """Initial measurement noise std of one sensor before R is learned.
+
+    The gas flows are the dataset's relative noise at the benchmark operating
+    point, so they differ from the filter's absolute default R. pH and TS are
+    absolute sensor accuracies, the same quantity as the UKF default, and are
+    read from :data:`~pyadm1ode_estimation.estimation.quickstart.DEFAULT_SENSOR_NOISE_STD`.
+    """
+    initial = {
+        "Q_gas": 60.0,
+        "Q_ch4": 40.0,
+        "Q_co2": 30.0,
+        "pH": DEFAULT_SENSOR_NOISE_STD["ph"],
+        "TS": DEFAULT_SENSOR_NOISE_STD["ts"],
+    }
+    return float(initial.get(name, 1.0))

@@ -232,6 +232,12 @@ Everything lands in `--out` (default `filter_tuning_results/`):
 | `cmaes_<variant>_summary.json` | Machine-readable summary of the whole run. |
 | `cmaes_<variant>_report.txt` | The same as plain text. This is what gets e-mailed. |
 
+The `theta` in these files is validated: `pyadm1ode_estimation.settings.load_theta(path)` reads
+it as a `ThetaSettings` (known keys only, `q_diag` and `std_scale` with exactly 41 entries,
+positive scales), and every filter runner checks the theta it receives the same way, so a
+damaged or hand-edited file fails with a message naming the field instead of inside the filter.
+`reference_theta(variant)` reads the shipped winners through it.
+
 **Nothing overwrites the shipped dataset.** Replacing `test.npz` with a new reference stays a
 separate, deliberate step.
 

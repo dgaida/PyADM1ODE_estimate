@@ -90,7 +90,14 @@ def score(
 # UKF
 # ---------------------------------------------------------------------------
 def reference_theta(variant: str = "full") -> tuple[dict, float | None]:
-    """``(theta, fostac_every_days)`` of the CMA-ES reference run, or ``({}, None)``."""
+    """``(theta, fostac_every_days)`` of the CMA-ES reference run, or ``({}, None)``.
+
+    The theta is validated through
+    :func:`~pyadm1ode_estimation.settings.load_theta`, so a damaged reference
+    file fails here with a readable message instead of inside the filter.
+    """
+    from ..settings.models import load_theta  # the settings package imports this module
+
     path = REFERENCE_DIR / f"cmaes_{variant}_winner.json"
     if not path.exists():
         warnings.warn(
@@ -98,7 +105,7 @@ def reference_theta(variant: str = "full") -> tuple[dict, float | None]:
         )
         return {}, None
     winner = json.loads(path.read_text(encoding="utf-8"))
-    return dict(winner.get("theta", {})), winner.get("fostac_every_days")
+    return load_theta(path).to_theta(), winner.get("fostac_every_days")
 
 
 @dataclass
@@ -114,6 +121,15 @@ class UkfEstimator:
             the sensors depend on. The estimate is bit-identical and a UKF run about
             2x faster (12x for a plain forward simulation).
         name: Registry name.
+        alpha, beta, kappa: Sigma-point scaling, see
+            :func:`~pyadm1ode_estimation.estimation.build_ukf`.
+        gamma_override: Fixed sigma-point radius; ``None`` keeps the canonical one.
+        sensor_noise: Measurement noise std per built-in sensor name, replacing
+            the defaults of :func:`~pyadm1ode_estimation.estimation.build_ukf`.
+        initial_uncertainty_relative: Relative std of the initial covariance;
+            ``theta["p0_scale"]`` multiplies it.
+        process_noise_scale: Global multiplier on the process noise;
+            ``theta["process_noise_scale"]`` multiplies it.
     """
 
     dataset: EstimatorDataset
@@ -122,6 +138,13 @@ class UkfEstimator:
     fostac_every_days: float | None = None
     prune: bool = True
     name: str = "ukf"
+    alpha: float = 1.0
+    beta: float = 2.0
+    kappa: float = 0.0
+    gamma_override: float | None = None
+    sensor_noise: dict[str, float] | None = None
+    initial_uncertainty_relative: float = 0.05
+    process_noise_scale: float = 1.0
     _runner: UkfRunner = field(init=False, repr=False)
 
     def __post_init__(self) -> None:
@@ -129,12 +152,27 @@ class UkfEstimator:
             self.theta, fe = reference_theta(self.variant)
             if self.fostac_every_days is None:
                 self.fostac_every_days = fe
+        self.rebuild_runner()
+
+    def rebuild_runner(self) -> UkfRunner:
+        """Build the runner again from the current fields, after one of them changed.
+
+        Cheap: the plant is only built when the runner is called.
+        """
         self._runner = make_ukf_runner(
             self.dataset.meta,
             self.variant,
             fostac_every_days=self.fostac_every_days,
             prune=self.prune,
+            alpha=self.alpha,
+            beta=self.beta,
+            kappa=self.kappa,
+            gamma_override=self.gamma_override,
+            sensor_noise=self.sensor_noise,
+            initial_uncertainty_relative=self.initial_uncertainty_relative,
+            process_noise_scale=self.process_noise_scale,
         )
+        return self._runner
 
     @property
     def runner(self) -> UkfRunner:
@@ -310,6 +348,9 @@ class ObserverEstimator:
     statistics.
     Build with :meth:`train` (from a :class:`~.observer.adapter.PinnData`) or
     :meth:`load`; persist with :meth:`save`.
+
+    ``checkpoint`` is the file :meth:`load` read the network from (``None`` for
+    an estimator trained in this process); the settings API reports it.
     """
 
     net: object
@@ -319,6 +360,7 @@ class ObserverEstimator:
     ctx: dict
     recipe: dict = field(default_factory=dict)
     name: str = "observer"
+    checkpoint: Path | None = field(default=None, repr=False)
 
     def for_dataset(self, dataset: EstimatorDataset) -> ObserverEstimator:
         """Same network and normalisation, feature context of ``dataset``.
@@ -561,6 +603,7 @@ class ObserverEstimator:
             feat_std=np.asarray(blob["feat_std"], float),
             ctx=ctx,
             recipe=dict(blob.get("recipe", {})),
+            checkpoint=Path(path),
         )
 
 

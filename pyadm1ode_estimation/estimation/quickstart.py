@@ -85,9 +85,13 @@ if TYPE_CHECKING:
     from .filters.sr_ukf import UnscentedKalmanFilter
 
 
-# Default per-sensor noise std. Calibrated for a typical agricultural-AD
-# plant with online NDIR + pH probe + dosing scale.
-_DEFAULT_NOISE_STD = {
+#: Default measurement noise std (R) per built-in sensor name, the single source
+#: of the UKF's default R: ``build_ukf`` reads it, and the settings API
+#: (``pyadm1ode_estimation.settings``) exposes exactly these names and values.
+#: Calibrated for a typical agricultural-AD plant with online NDIR + pH probe +
+#: dosing scale. Not to be confused with the *test-condition* noise of
+#: :mod:`.realism` (relative literature values used to perturb a truth).
+DEFAULT_SENSOR_NOISE_STD: dict[str, float] = {
     "q_gas": 10.0,  # m³/d biogas (single estimated digester)
     "q_ch4": 5.0,  # m³/d methane (single estimated digester)
     "q_co2": 5.0,  # m³/d CO2 (single estimated digester)
@@ -99,6 +103,8 @@ _DEFAULT_NOISE_STD = {
     "ts": 0.2,  # % TS (Proline Teqwave MW 300 microwave total-solids sensor)
     "substrate_dose": 0.05,  # 5 % relative on the augmented channel
 }
+#: Former private name, kept for existing imports.
+_DEFAULT_NOISE_STD = DEFAULT_SENSOR_NOISE_STD
 
 
 def _make_ph_extractor(digester_id: str):
@@ -480,4 +486,4 @@ def build_filter_components(
     return process, obs, spec
 
 
-__all__ = ["build_filter_components", "build_ukf"]
+__all__ = ["DEFAULT_SENSOR_NOISE_STD", "build_filter_components", "build_ukf"]

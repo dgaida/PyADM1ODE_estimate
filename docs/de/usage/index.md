@@ -17,6 +17,9 @@ Praktische Anleitungen, wie das Repo im realen Betrieb genutzt wird.
 * [Schätzer-Registry](estimators.md) — eine Schnittstelle für UKF, PINN v2 und  
   GRU-Observer: per Name bauen, auf einer Reihe laufen lassen, bewerten,
   Kommandozeile.
+* [Einstellungen per API](settings.md) — die Schätzer von außen ändern:  
+  das validierte Settings-Modell, Lesen/Anwenden/Bauen, Versionen mit
+  Merge-Patch und Rollback, das validierte `theta`.
 
 ## Gesamtbild
 

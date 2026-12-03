@@ -29,6 +29,11 @@ Auto-generated API documentation via `mkdocstrings`.
       (1 fermenter + storage + CHP)  
     * `multi_stage` — `build_multi_stage_plant()`  
       (3-fermenter cascade with 2 CHPs)  
+* **`pyadm1ode_estimation.settings`** — settings through an API  
+    * `models` — `EstimationSettings`, `UkfSettings`, `ThetaSettings`,  
+      `PinnSettings`, `ObserverSettings`, `OnlineObserverSettings`, `load_theta`  
+    * `estimator` — `read_settings`, `apply_settings`,  
+      `build_estimator_from_settings`, `BoundEstimator`, `describe_estimator`  
 * **`pyadm1ode_estimation.artifacts`** — interface to calibration  
     * `calibration_artifact` — `CalibrationArtifact`, `load_artifact`,  
       `save_artifact`, `apply_to_plant`

@@ -39,6 +39,12 @@ Measurement noise (1-sigma, per sensor type):
   * pH probe: ~0.05 pH units; FOS/TAC titration ~5-10 %; gravimetric TS ~3 %;
     dosing scale ~3 %.
   (Olythe/Dynament NDIR specs; biogas-volume metrology PMC12693810.)
+
+These are the noise levels a *truth* is perturbed with to test an estimator.
+The filter's default measurement noise R, an absolute std per built-in sensor,
+is a different quantity and lives in
+:data:`~pyadm1ode_estimation.estimation.quickstart.DEFAULT_SENSOR_NOISE_STD`;
+:func:`build_sensor_noise` converts this profile into that form.
 """
 
 from __future__ import annotations

@@ -61,6 +61,7 @@ plugins:
             Twin-Experimente: Twin experiments
             Kalibrierungs-Artefakt: Calibration artifact
             Schätzer-Registry: Estimator registry
+            Einstellungen per API: Settings through an API
             Literaturüberblick: Literature review
             Sensor-Zustand-Abhängigkeiten: Sensor-state dependencies
             Theorie: Theory
@@ -140,6 +141,7 @@ nav:
       - Twin-Experimente: usage/twin_experiments.md
       - Kalibrierungs-Artefakt: usage/calibration_artifact.md
       - Schätzer-Registry: usage/estimators.md
+      - Einstellungen per API: usage/settings.md
   - Observability:
       - Übersicht: observability/index.md
       - Literaturüberblick: observability/literature_review.md
