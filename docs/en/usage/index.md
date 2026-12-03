@@ -14,7 +14,7 @@ Practical guides on how to use the repository in real operation.
   format between calibration and estimation, and how the filter applies
   it at startup.  
 * [Estimator registry](estimators.md) — one interface for the UKF, PINN v2 and  
-  the GRU observer: build by name, run on a series, score, command line.
+  the GRU observer: build by name, run on a series, score, command line.  
 * [Settings through an API](settings.md) — change the estimators from outside:  
   the validated settings model, read/apply/build, versions with merge patch
   and rollback, the validated `theta`.

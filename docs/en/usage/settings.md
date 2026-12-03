@@ -120,12 +120,12 @@ records which version each call used.
 
 ## What is not a setting
 
-- The **dataset** (`EstimatorDataset`, its `meta`, the series) and the plant it
-  describes: an estimator is built for a dataset.
-- The **checkpoint content** and the training data of the learned estimators;
-  only the checkpoint path and the recipe of the next training are settings.
-- The **filter internals**: sigma-point algebra, constraint handling, the
-  warm-up and the FOS/TAC model. They are code, tuned through `theta`.
-- The **state-vector and observation specs** of a hand-built UKF
+- The **dataset** (`EstimatorDataset`, its `meta`, the series) and the plant it  
+  describes: an estimator is built for a dataset.  
+- The **checkpoint content** and the training data of the learned estimators;  
+  only the checkpoint path and the recipe of the next training are settings.  
+- The **filter internals**: sigma-point algebra, constraint handling, the  
+  warm-up and the FOS/TAC model. They are code, tuned through `theta`.  
+- The **state-vector and observation specs** of a hand-built UKF  
   (`adm1da_full_spec`, `ObservationModel`); the settings cover the estimators
   of the registry.

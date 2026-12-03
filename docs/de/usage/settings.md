@@ -126,12 +126,12 @@ einmal an, und `versions_used` hält fest, welche Version jeder Aufruf nutzte.
 
 ## Was keine Einstellung ist
 
-- Der **Datensatz** (`EstimatorDataset`, sein `meta`, die Reihen) und die
-  Anlage, die er beschreibt: ein Schätzer wird für einen Datensatz gebaut.
-- Der **Inhalt des Checkpoints** und die Trainingsdaten der gelernten Schätzer;
-  nur der Checkpoint-Pfad und das Rezept des nächsten Trainings sind Einstellungen.
-- Die **Filter-Interna**: Sigma-Punkt-Algebra, Behandlung der Nebenbedingungen,
-  Warmlauf und FOS/TAC-Modell. Sie sind Code und werden über `theta` getunt.
-- Die **Zustands- und Beobachtungs-Specs** eines von Hand gebauten UKF
+- Der **Datensatz** (`EstimatorDataset`, sein `meta`, die Reihen) und die  
+  Anlage, die er beschreibt: ein Schätzer wird für einen Datensatz gebaut.  
+- Der **Inhalt des Checkpoints** und die Trainingsdaten der gelernten Schätzer;  
+  nur der Checkpoint-Pfad und das Rezept des nächsten Trainings sind Einstellungen.  
+- Die **Filter-Interna**: Sigma-Punkt-Algebra, Behandlung der Nebenbedingungen,  
+  Warmlauf und FOS/TAC-Modell. Sie sind Code und werden über `theta` getunt.  
+- Die **Zustands- und Beobachtungs-Specs** eines von Hand gebauten UKF  
   (`adm1da_full_spec`, `ObservationModel`); die Einstellungen decken die
   Schätzer der Registry ab.
