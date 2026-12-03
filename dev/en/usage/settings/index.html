@@ -2036,20 +2036,19 @@ author and reason; nothing is overwritten.</p>
 <p><code>apply(..., expected_version=n)</code> refuses a change made against a stale version,
 so two clients cannot overwrite each other unnoticed. The <code>JsonlSettingsStore</code>
 keeps one JSON line per version in a file that only grows; the
-<code>InMemorySettingsStore</code> is for tests. This package has no guard file: the
-service checks nothing beyond the model (<code>Guards.none()</code>).</p>
+<code>InMemorySettingsStore</code> is for tests.</p>
 <p><code>BoundEstimator(est, service)</code> wraps <code>run</code> and <code>run_many</code> so they sync to the
 newest version first; <code>sync()</code> applies a version only once, and <code>versions_used</code>
 records which version each call used.</p>
 <h2 id="what-is-not-a-setting">What is not a setting<a class="headerlink" href="#what-is-not-a-setting" title="Permanent link">&para;</a></h2>
 <ul>
-<li>The <strong>dataset</strong> (<code>EstimatorDataset</code>, its <code>meta</code>, the series) and the plant it
-  describes: an estimator is built for a dataset.</li>
-<li>The <strong>checkpoint content</strong> and the training data of the learned estimators;
-  only the checkpoint path and the recipe of the next training are settings.</li>
-<li>The <strong>filter internals</strong>: sigma-point algebra, constraint handling, the
-  warm-up and the FOS/TAC model. They are code, tuned through <code>theta</code>.</li>
-<li>The <strong>state-vector and observation specs</strong> of a hand-built UKF
+<li>The <strong>dataset</strong> (<code>EstimatorDataset</code>, its <code>meta</code>, the series) and the plant it<br />
+  describes: an estimator is built for a dataset.  </li>
+<li>The <strong>checkpoint content</strong> and the training data of the learned estimators;<br />
+  only the checkpoint path and the recipe of the next training are settings.  </li>
+<li>The <strong>filter internals</strong>: sigma-point algebra, constraint handling, the<br />
+  warm-up and the FOS/TAC model. They are code, tuned through <code>theta</code>.  </li>
+<li>The <strong>state-vector and observation specs</strong> of a hand-built UKF<br />
   (<code>adm1da_full_spec</code>, <code>ObservationModel</code>); the settings cover the estimators
   of the registry.</li>
 </ul>

@@ -2039,21 +2039,19 @@ nichts wird überschrieben.</p>
 <p><code>apply(..., expected_version=n)</code> weist eine Änderung ab, die gegen eine
 veraltete Version gemacht wurde, sodass zwei Clients einander nicht unbemerkt
 überschreiben. Der <code>JsonlSettingsStore</code> hält je Version eine JSON-Zeile in
-einer Datei, die nur wächst; der <code>InMemorySettingsStore</code> ist für Tests. Dieses
-Paket hat keine Guard-Datei: der Dienst prüft nichts über das Modell hinaus
-(<code>Guards.none()</code>).</p>
+einer Datei, die nur wächst; der <code>InMemorySettingsStore</code> ist für Tests.</p>
 <p><code>BoundEstimator(est, service)</code> umhüllt <code>run</code> und <code>run_many</code>, sodass sie zuerst
 auf die neueste Version synchronisieren; <code>sync()</code> wendet eine Version nur
 einmal an, und <code>versions_used</code> hält fest, welche Version jeder Aufruf nutzte.</p>
 <h2 id="was-keine-einstellung-ist">Was keine Einstellung ist<a class="headerlink" href="#was-keine-einstellung-ist" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Der <strong>Datensatz</strong> (<code>EstimatorDataset</code>, sein <code>meta</code>, die Reihen) und die
-  Anlage, die er beschreibt: ein Schätzer wird für einen Datensatz gebaut.</li>
-<li>Der <strong>Inhalt des Checkpoints</strong> und die Trainingsdaten der gelernten Schätzer;
-  nur der Checkpoint-Pfad und das Rezept des nächsten Trainings sind Einstellungen.</li>
-<li>Die <strong>Filter-Interna</strong>: Sigma-Punkt-Algebra, Behandlung der Nebenbedingungen,
-  Warmlauf und FOS/TAC-Modell. Sie sind Code und werden über <code>theta</code> getunt.</li>
-<li>Die <strong>Zustands- und Beobachtungs-Specs</strong> eines von Hand gebauten UKF
+<li>Der <strong>Datensatz</strong> (<code>EstimatorDataset</code>, sein <code>meta</code>, die Reihen) und die<br />
+  Anlage, die er beschreibt: ein Schätzer wird für einen Datensatz gebaut.  </li>
+<li>Der <strong>Inhalt des Checkpoints</strong> und die Trainingsdaten der gelernten Schätzer;<br />
+  nur der Checkpoint-Pfad und das Rezept des nächsten Trainings sind Einstellungen.  </li>
+<li>Die <strong>Filter-Interna</strong>: Sigma-Punkt-Algebra, Behandlung der Nebenbedingungen,<br />
+  Warmlauf und FOS/TAC-Modell. Sie sind Code und werden über <code>theta</code> getunt.  </li>
+<li>Die <strong>Zustands- und Beobachtungs-Specs</strong> eines von Hand gebauten UKF<br />
   (<code>adm1da_full_spec</code>, <code>ObservationModel</code>); die Einstellungen decken die
   Schätzer der Registry ab.</li>
 </ul>
